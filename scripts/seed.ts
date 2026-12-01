@@ -174,6 +174,18 @@ async function ensureLoan(clientId: number, productId: number): Promise<number> 
   return created.loanId;
 }
 
+// Fineract only accepts a url ending in a slash and has no secret field, so the secret is a path segment
+async function ensureWebhook() {
+  const secret = process.env.WEBHOOK_SECRET;
+  if (!secret) {
+    console.warn("WEBHOOK_SECRET not set, Fineract will not tell the connector about approvals and disbursements");
+    return undefined;
+  }
+  // the address as the Fineract container sees it, not as your shell does
+  const base = (process.env.CONNECTOR_URL ?? "http://host.docker.internal:3000").replace(/\/+$/, "");
+  return client.ensureWebhook({ displayName: "kopesha", url: `${base}/webhooks/fineract/${secret}/` });
+}
+
 async function main() {
   const address = process.env.BORROWER_STELLAR_ADDRESS;
   if (address && !/^G[A-Z2-7]{55}$/.test(address)) {
@@ -187,8 +199,9 @@ async function main() {
   if (address) await setStellarAddress(clientId, address);
   else console.warn("BORROWER_STELLAR_ADDRESS not set, the borrower has no Stellar address yet");
   const loanId = await ensureLoan(clientId, productId);
+  const hook = await ensureWebhook();
 
-  console.log(JSON.stringify({ productId, clientId, loanId, glAccounts: gl }, null, 2));
+  console.log(JSON.stringify({ productId, clientId, loanId, webhook: hook, glAccounts: gl }, null, 2));
 }
 
 main().catch((e) => {

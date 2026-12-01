@@ -25,6 +25,9 @@ services:
         condition: service_healthy
     ports:
       - "${FINERACT_PORT:-8080}:8080"
+    # lets Fineract's webhooks reach a connector running on your machine
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     environment:
       FINERACT_NODE_ID: "1"
       FINERACT_SERVER_PORT: "8080"

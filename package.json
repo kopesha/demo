@@ -9,10 +9,13 @@
   "scripts": {
     "seed": "tsx scripts/seed.ts",
     "lint": "eslint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "bootstrap:testnet": "tsx scripts/bootstrap-testnet.ts",
+    "repay": "tsx scripts/repay.ts"
   },
   "dependencies": {
-    "@kopesha/fineract": "file:../fineract"
+    "@kopesha/fineract": "file:../fineract",
+    "@kopesha/stellar": "file:../stellar"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",

@@ -55,6 +55,27 @@ services:
       retries: 60
       start_period: 60s
 
+  connector:
+    # built from GitHub by default. To build from a checkout next to this one, set CONNECTOR_CONTEXT=../connector
+    build:
+      context: ${CONNECTOR_CONTEXT:-https://github.com/kopesha/connector.git#main}
+    restart: unless-stopped
+    depends_on:
+      kopesha-db:
+        condition: service_healthy
+      fineract:
+        condition: service_healthy
+    ports:
+      - "${CONNECTOR_PORT:-3000}:3000"
+    environment:
+      DATABASE_URL: postgres://kopesha:kopesha-demo-pass@kopesha-db:5432/kopesha
+      FINERACT_BASE_URL: http://fineract:8080
+      STELLAR_NETWORK: testnet
+      # these three come from .env, which npm run bootstrap:testnet writes
+      TREASURY_SECRET: ${TREASURY_SECRET:?run npm run bootstrap:testnet first}
+      USDC_ISSUER: ${USDC_ISSUER:?run npm run bootstrap:testnet first}
+      WEBHOOK_SECRET: ${WEBHOOK_SECRET:?run npm run bootstrap:testnet first}
+
   kopesha-db:
     image: postgres:16
     restart: unless-stopped

@@ -4,17 +4,10 @@
 //   npm run repay -- --loan 7 --amount 5
 //   npm run repay -- --loan 7 --amount 5 --pay-with KESX
 import { parseArgs } from "node:util";
-import {
-  Keypair,
-  LOCAL_CODE,
-  NoPathError,
-  TESTNET,
-  buildRepayment,
-  createStellar,
-  muxedAddressForLoan,
-  readEnvFile,
-  testnetAssets,
-} from "@kopesha/stellar";
+import { LOCAL_CODE, NoPathError } from "@kopesha/stellar";
+import { explorerUrl, loadDotEnv, loadTestnetKeys, repayOnChain, type PayWith } from "./lib.js";
+
+loadDotEnv();
 
 const { values } = parseArgs({
   options: {
@@ -30,44 +23,20 @@ if (!values.loan || !values.amount) {
   process.exit(1);
 }
 
-const env = readEnvFile(process.env.TESTNET_ENV_FILE ?? ".env.testnet");
-for (const k of ["BORROWER_SECRET", "TREASURY_SECRET", "ISSUER_SECRET"]) {
-  if (!env[k]) {
-    console.error(`${k} not found, run npm run bootstrap:testnet first`);
-    process.exit(1);
-  }
-}
-
-const borrower = Keypair.fromSecret(env.BORROWER_SECRET!);
-const treasury = Keypair.fromSecret(env.TREASURY_SECRET!).publicKey();
-const { usdc, local } = testnetAssets(Keypair.fromSecret(env.ISSUER_SECRET!).publicKey());
-
-const payWith = { USDC: usdc, [LOCAL_CODE]: local }[values["pay-with"]!.toUpperCase()];
-if (!payWith) {
+const payWith = values["pay-with"]!.toUpperCase();
+if (payWith !== "USDC" && payWith !== LOCAL_CODE) {
   console.error(`--pay-with must be USDC or ${LOCAL_CODE}`);
   process.exit(1);
 }
 
-const destination = muxedAddressForLoan(treasury, values.loan);
-const s = createStellar(TESTNET);
-
 try {
-  const { tx, quote } = await buildRepayment(s, {
-    source: borrower,
-    destination,
-    asset: usdc,
-    amount: values.amount,
-    payWith,
-    slippageBps: Number(values["slippage-bps"]),
-    memoText: `loan ${values.loan}`,
-  });
-  console.log(`paying loan ${values.loan} at ${destination}`);
-  if (quote) console.log(`lender receives ${values.amount} USDC, you pay about ${quote.sendAmount} ${quote.sendAsset.getCode()} (at most ${quote.sendMax})`);
-  const res = await s.submit(tx);
-  console.log(`done: ${res.hash}, ledger ${res.ledger}`);
-  console.log(`https://stellar.expert/explorer/testnet/tx/${res.hash}`);
+  const keys = loadTestnetKeys();
+  const r = await repayOnChain(keys, values.loan, values.amount, payWith as PayWith, Number(values["slippage-bps"]));
+  console.log(`paying loan ${values.loan} at ${r.destination}`);
+  if (r.quote) console.log(`lender receives ${values.amount} USDC, you pay about ${r.quote.sendAmount} ${r.quote.sendAsset.getCode()} (at most ${r.quote.sendMax})`);
+  console.log(`done: ${r.hash}, ledger ${r.ledger}`);
+  console.log(explorerUrl(r.hash));
 } catch (e) {
-  if (e instanceof NoPathError) console.error(e.message);
-  else console.error(e instanceof Error ? e.message : e);
+  console.error(e instanceof NoPathError || e instanceof Error ? e.message : e);
   process.exitCode = 1;
 }

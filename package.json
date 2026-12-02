@@ -11,11 +11,12 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "bootstrap:testnet": "tsx scripts/bootstrap-testnet.ts",
-    "repay": "tsx scripts/repay.ts"
+    "repay": "tsx scripts/repay.ts",
+    "demo": "tsx scripts/demo.ts"
   },
   "dependencies": {
-    "@kopesha/fineract": "file:../fineract",
-    "@kopesha/stellar": "file:../stellar"
+    "@kopesha/fineract": "git+https://github.com/kopesha/fineract.git#v0.1.0",
+    "@kopesha/stellar": "git+https://github.com/kopesha/stellar.git#v0.1.0"
   },
   "devDependencies": {
     "@types/node": "^24.19.4",

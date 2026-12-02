@@ -1,12 +1,9 @@
 // Seeds a fresh Fineract with what the demo needs. Safe to run twice.
-import { FineractError, createFineractClient, formatFineractDate } from "@kopesha/fineract";
+import { FineractError, formatFineractDate } from "@kopesha/fineract";
+import { fineractFromEnv, loadDotEnv } from "./lib.js";
 
-const client = createFineractClient({
-  baseUrl: process.env.FINERACT_BASE_URL ?? "http://localhost:8080",
-  tenant: process.env.FINERACT_TENANT ?? "default",
-  user: process.env.FINERACT_USER ?? "mifos",
-  password: process.env.FINERACT_PASSWORD ?? "password",
-});
+loadDotEnv();
+const client = fineractFromEnv();
 
 const FMT = { dateFormat: "dd MMMM yyyy", locale: "en" };
 const today = formatFineractDate(new Date());

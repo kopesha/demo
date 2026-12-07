@@ -28,11 +28,17 @@ writeSecretFile(
   "Testnet keys for the Kopesha demo. Do not commit, do not reuse on mainnet.",
 );
 
+const dotenv = readEnvFile(DOTENV);
+const webhookSecret = dotenv.WEBHOOK_SECRET || randomBytes(16).toString("hex");
+if (process.env.GITHUB_ACTIONS === "true") {
+  for (const key of Object.values(keys)) console.log(`::add-mask::${key.secret()}`);
+  console.log(`::add-mask::${webhookSecret}`);
+}
+
 const assets = await bootstrapTestnet(createStellar(TESTNET), keys, { log: (l) => console.log(l) });
 
 // What docker compose and the other scripts need. Only the treasury key goes in, the borrower's, the
 // issuer's and the market maker's secrets stay in the testnet file and never reach the lender's service.
-const dotenv = readEnvFile(DOTENV);
 writeSecretFile(
   DOTENV,
   {
@@ -40,7 +46,7 @@ writeSecretFile(
     TREASURY_SECRET: keys.treasury.secret(),
     USDC_ISSUER: keys.issuer.publicKey(),
     BORROWER_STELLAR_ADDRESS: keys.borrower.publicKey(),
-    WEBHOOK_SECRET: dotenv.WEBHOOK_SECRET || randomBytes(16).toString("hex"),
+    WEBHOOK_SECRET: webhookSecret,
     CONNECTOR_URL: dotenv.CONNECTOR_URL || "http://connector:3000",
   },
   "Written by npm run bootstrap:testnet, read by docker compose and the demo scripts. Do not commit.",
